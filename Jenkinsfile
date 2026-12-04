@@ -1,15 +1,11 @@
 pipeline {
     agent any
 
-    environment {
-        APP_NETWORK = 'spring-boot-net'
-    }
-
     stages {
-        stage('Build Maven') {
+        stage('Build and Test Maven') {
             steps {
                 dir('backend') {
-                    sh 'mvn -B clean package -DskipTests'
+                    sh 'mvn -B clean verify'
                 }
             }
         }
@@ -29,12 +25,12 @@ pipeline {
 
                     docker run -d \
                         --name backend-app \
-                        --network "$APP_NETWORK" \
                         --restart unless-stopped \
                         -p 8081:8080 \
-                        -e SPRING_DATASOURCE_URL='jdbc:mysql://mysql:3306/test_db' \
-                        -e SPRING_DATASOURCE_USERNAME=root \
+                        -e SPRING_DATASOURCE_URL='jdbc:h2:mem:appdb;MODE=MySQL;DB_CLOSE_DELAY=-1' \
+                        -e SPRING_DATASOURCE_USERNAME=sa \
                         -e SPRING_DATASOURCE_PASSWORD= \
+                        -e SPRING_JPA_HIBERNATE_DDL_AUTO=update \
                         backend-app:latest
                 '''
             }
