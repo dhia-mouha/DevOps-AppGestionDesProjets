@@ -20,43 +20,6 @@ pipeline {
             }
         }
 
-        stage('Deploy MySQL') {
-            steps {
-                sh '''
-                    docker network inspect "$APP_NETWORK" >/dev/null 2>&1 ||
-                        docker network create "$APP_NETWORK"
-
-                    if docker container inspect mysql >/dev/null 2>&1; then
-                        docker rm -f mysql
-                    fi
-
-                    docker run -d \
-                        --name mysql \
-                        --network "$APP_NETWORK" \
-                        -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
-                        -e MYSQL_DATABASE=test_db \
-                        -v jenkins-mysql-data:/var/lib/mysql \
-                        --health-cmd='mysqladmin ping -h localhost' \
-                        --health-interval=10s \
-                        --health-timeout=5s \
-                        --health-retries=12 \
-                        mysql:8.0
-
-                    for i in $(seq 1 60); do
-                        status=$(docker inspect --format='{{.State.Health.Status}}' mysql)
-                        if [ "$status" = "healthy" ]; then
-                            exit 0
-                        fi
-                        sleep 2
-                    done
-
-                    docker logs mysql
-                    echo "MySQL did not become healthy"
-                    exit 1
-                '''
-            }
-        }
-
         stage('Deploy Backend') {
             steps {
                 sh '''
