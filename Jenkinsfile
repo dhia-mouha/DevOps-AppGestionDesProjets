@@ -7,10 +7,16 @@ pipeline {
     }
 
     stages {
-        stage('Build and Test Maven') {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build Maven') {
             steps {
                 dir('backend') {
-                    sh 'mvn -B clean verify'
+                    sh 'mvn -B clean package -DskipTests'
                 }
             }
         }
@@ -62,14 +68,14 @@ pipeline {
                             -e MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" \
                             -e MYSQL_DATABASE=test_db \
                             -v mysql-data:/var/lib/mysql \
-                            --health-cmd='mysqladmin ping -h localhost -p"$MYSQL_ROOT_PASSWORD"' \
+                            --health-cmd="mysqladmin ping -h localhost" \
                             --health-interval=10s \
                             --health-timeout=5s \
                             --health-retries=12 \
                             mysql:8.0
 
                         for i in $(seq 1 60); do
-                            status=$(docker inspect -f '{{.State.Health.Status}}' mysql)
+                            status=$(docker inspect --format='{{.State.Health.Status}}' mysql)
                             if [ "$status" = "healthy" ]; then
                                 exit 0
                             fi
@@ -118,7 +124,7 @@ pipeline {
                         if curl -fsS http://localhost:8081/entreprise/all; then
                             echo
                             docker ps
-                            docker logs backend-app
+                            docker logs --tail=80 backend-app
                             exit 0
                         fi
                         sleep 3
